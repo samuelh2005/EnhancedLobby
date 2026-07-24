@@ -2,8 +2,10 @@ package me.samuelh2005.enhanced_lobby;
 
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.level.ServerPlayer;
 
@@ -34,6 +36,11 @@ public class EnhancedLobby implements ModInitializer {
 
 				return 1;
 			}));
+		});
+
+		ServerPlayerEvents.JOIN.register((player) -> {
+			player.sendSystemMessage(Component.literal("Welcome to Miners Online, please choose a game to play. You may use the /servers command if you have closed the dialog."));
+			player.openDialog(Holder.direct(LobbyDialogs.getServerListDialog(Optional.empty(), Optional.empty())));
 		});
 	}
 
