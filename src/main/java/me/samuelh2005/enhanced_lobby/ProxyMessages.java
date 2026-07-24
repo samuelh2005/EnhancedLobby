@@ -5,7 +5,6 @@ import com.google.common.io.ByteStreams;
 import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.network.RegistryFriendlyByteBuf;
-import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.network.codec.StreamCodec;
 import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
 import net.minecraft.resources.Identifier;
@@ -13,7 +12,6 @@ import net.minecraft.server.level.ServerPlayer;
 
 public class ProxyMessages {
 
-    // The channel BungeeCord/Waterfall/Velocity listen on.
     public static final Identifier BUNGEE_CHANNEL =
             Identifier.fromNamespaceAndPath("bungeecord", "main");
 
@@ -21,10 +19,18 @@ public class ProxyMessages {
 
         public static final Type<RawPayload> TYPE = new Type<>(BUNGEE_CHANNEL);
 
-        // Widen the vanilla ByteBuf codec to RegistryFriendlyByteBuf with .cast(),
-        // since PayloadTypeRegistry expects the latter.
+        // No length prefix - the outer packet framing already bounds the payload,
+        // exactly like vanilla's DiscardedPayload does when it just skipBytes()'s
+        // whatever is left in the buffer.
         public static final StreamCodec<RegistryFriendlyByteBuf, RawPayload> CODEC =
-                ByteBufCodecs.BYTE_ARRAY.map(RawPayload::new, RawPayload::data).cast();
+                CustomPacketPayload.codec(
+                        (RawPayload payload, RegistryFriendlyByteBuf buf) -> buf.writeBytes(payload.data()),
+                        (RegistryFriendlyByteBuf buf) -> {
+                            byte[] data = new byte[buf.readableBytes()];
+                            buf.readBytes(data);
+                            return new RawPayload(data);
+                        }
+                );
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -32,7 +38,6 @@ public class ProxyMessages {
         }
     }
 
-    // Call once in your common initializer, before any packet is sent.
     public static void registerPayloads() {
         PayloadTypeRegistry.clientboundPlay().register(RawPayload.TYPE, RawPayload.CODEC);
     }
