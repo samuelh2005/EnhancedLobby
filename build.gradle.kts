@@ -38,6 +38,7 @@ dependencies {
 
 	// server-announce-fabric-1.0.0.jar
 	compileOnly(":server-announce-fabric-1.0.0")
+	implementation(":dialog_lib-1.0.0")
 }
 
 tasks.processResources {
