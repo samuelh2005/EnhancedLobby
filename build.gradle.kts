@@ -15,6 +15,7 @@ repositories {
 
 	// Local file repository from jar_deps
 	flatDir { dirs("jar_deps") }
+	maven("https://maven.nucleoid.xyz/") { name = "Nucleoid" }
 }
 
 loom {
@@ -36,9 +37,11 @@ dependencies {
 	// Fabric API.
 	implementation("net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version").get()}")
 
-	// server-announce-fabric-1.0.0.jar
-	compileOnly(":server-announce-fabric-1.0.0")
+	implementation(":server-announce-fabric-1.1.0")
 	implementation(":dialog_lib-1.0.0")
+
+	implementation("eu.pb4:placeholder-api:3.1.0-beta.1+26.2")
+	include("eu.pb4:placeholder-api:3.1.0-beta.1+26.2")
 }
 
 tasks.processResources {

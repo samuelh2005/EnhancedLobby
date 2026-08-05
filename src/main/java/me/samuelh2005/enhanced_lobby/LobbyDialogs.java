@@ -1,17 +1,19 @@
 package me.samuelh2005.enhanced_lobby;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 
+import eu.pb4.placeholders.api.ParserContext;
+import eu.pb4.placeholders.api.parsers.TagParser;
 import me.samuelh2005.dialog_lib.BuiltInClickActions;
 import me.samuelh2005.server_announce.ServerAnnounce;
 import me.samuelh2005.server_announce.Types.Server;
+import net.minecraft.ChatFormatting;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.resources.Identifier;
 import net.minecraft.server.dialog.ActionButton;
 import net.minecraft.server.dialog.CommonButtonData;
@@ -34,12 +36,43 @@ public class LobbyDialogs {
         return new StaticAction(new ClickEvent.Custom(type, Optional.of(nbt)));
     }
 
+    public static Component getServerName(Server server) {
+        // TODO: add sprite for server icon
+        if (server.tags().containsKey("enhanced_lobby.display_name")) {
+            String displayName = server.tags().get("enhanced_lobby.display_name");
+            Component result = TagParser.SIMPLIFIED_TEXT_FORMAT.parseComponent(displayName, ParserContext.of());
+            return result;
+        }
+        return Component.literal(server.name());
+    }
+
+    public static Component getServerTooltip(Server server) {
+        MutableComponent tooltip = Component.empty();
+
+        Component header = Component.literal(server.name()).withStyle(ChatFormatting.UNDERLINE);
+        tooltip.append(header);
+
+        if (server.tags().containsKey("enhanced_lobby.description")) {
+            String rawDescription = server.tags().get("enhanced_lobby.description");
+            Component description = TagParser.SIMPLIFIED_TEXT_FORMAT.parseComponent("\n\n"+rawDescription, ParserContext.of());
+            tooltip.append(description);
+        }
+
+        // TODO: display player count and status once API gets it
+
+        return tooltip;
+    }
+
     private static void appendServersToDialog(List<Server> servers, List<ActionButton> actions) {
         for (Server server : servers) {
             CompoundTag nbt = new CompoundTag();
             nbt.putString("server", server.name());
             actions.add(new ActionButton(
-                new CommonButtonData(Component.literal(server.name()), 150),
+                new CommonButtonData(
+                    getServerName(server),
+                    Optional.of(getServerTooltip(server)),
+                    150
+                ),
                 Optional.of(encodeClickEvent("connect", nbt))
             ));
         }
@@ -49,42 +82,16 @@ public class LobbyDialogs {
         // 1. Sort servers into groups / ungrouped
         List<Server> allServers = ServerAnnounce.INSTANCE.getServerCache().getServers();
 
-        List<Server> ungroupedServers = new ArrayList<>();
-        Map<String, List<Server>> groups = new HashMap<>();
-
-        for (Server server : allServers) {
-            String group = ServerAnnounce.INSTANCE.getServerCache().getGroupForServer(server);
-            if (group == null) {
-                ungroupedServers.add(server);
-            } else {
-                groups.computeIfAbsent(group, k -> new ArrayList<>()).add(server);
-            }
-        }
-
         List<ActionButton> actions = new ArrayList<>();
         List<DialogBody> body = new ArrayList<>();
 
         // 2. Show only the servers in the active group
         if (activeGroup.isPresent()) {
-            String rawGroup = activeGroup.get();
-            if (groups.containsKey(rawGroup)) {
-                List<Server> serverGroup = groups.get(rawGroup);
-                appendServersToDialog(serverGroup, actions);
-            }
+            // TODO: use custom group tags
         // 3. Fallback path: Show groups and ungrouped servers
         } else {
-            // Show group names first
-            for (String group : groups.keySet()) {
-                CompoundTag nbt = new CompoundTag();
-                nbt.putString("command", "servers group "+group);
-                actions.add(new ActionButton(
-                    new CommonButtonData(Component.literal(group), 150),
-                    Optional.of(encodeClickEvent(BuiltInClickActions.SECRET_COMMAND, nbt))
-                ));
-            }
-
             // Show ungrouped servers last
-            appendServersToDialog(ungroupedServers, actions);
+            appendServersToDialog(allServers, actions);
         }
 
         // 4. Build the final dialog, create the back button, choose between NoticeDialog or MultiActionDialog
