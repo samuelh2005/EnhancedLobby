@@ -38,7 +38,9 @@ dependencies {
 	implementation("net.fabricmc.fabric-api:fabric-api:${providers.gradleProperty("fabric_api_version").get()}")
 
 	implementation(":server-announce-fabric-1.1.0")
-	implementation(":dialog_lib-1.0.0")
+
+	implementation(":advanced_interaction_events-1.0.0")
+	include(":advanced_interaction_events-1.0.0")
 
 	implementation("eu.pb4:placeholder-api:3.1.0-beta.1+26.2")
 	include("eu.pb4:placeholder-api:3.1.0-beta.1+26.2")

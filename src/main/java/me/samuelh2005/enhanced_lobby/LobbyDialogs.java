@@ -6,15 +6,14 @@ import java.util.Optional;
 
 import eu.pb4.placeholders.api.ParserContext;
 import eu.pb4.placeholders.api.parsers.TagParser;
-import me.samuelh2005.dialog_lib.BuiltInClickActions;
+import me.samuelh2005.advanced_interaction_events.builtin.BuiltinEventHandlers;
+import me.samuelh2005.advanced_interaction_events.builtin.SecretCommandHandler;
+import me.samuelh2005.advanced_interaction_events.event.EventDataEncoders;
 import me.samuelh2005.server_announce.ServerAnnounce;
 import me.samuelh2005.server_announce.Types.Server;
 import net.minecraft.ChatFormatting;
-import net.minecraft.nbt.CompoundTag;
-import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
-import net.minecraft.resources.Identifier;
 import net.minecraft.server.dialog.ActionButton;
 import net.minecraft.server.dialog.CommonButtonData;
 import net.minecraft.server.dialog.CommonDialogData;
@@ -25,17 +24,8 @@ import net.minecraft.server.dialog.NoticeDialog;
 import net.minecraft.server.dialog.action.StaticAction;
 import net.minecraft.server.dialog.body.DialogBody;
 import net.minecraft.server.dialog.body.PlainMessage;
-import static me.samuelh2005.enhanced_lobby.EnhancedLobby.id;
 
 public class LobbyDialogs {
-    public static StaticAction encodeClickEvent(String type, CompoundTag nbt) {
-        return new StaticAction(new ClickEvent.Custom(id(type), Optional.of(nbt)));
-    }
-
-    public static StaticAction encodeClickEvent(Identifier type, CompoundTag nbt) {
-        return new StaticAction(new ClickEvent.Custom(type, Optional.of(nbt)));
-    }
-
     public static Component getServerName(Server server) {
         // TODO: add sprite for server icon
         if (server.tags().containsKey("enhanced_lobby.display_name")) {
@@ -65,15 +55,15 @@ public class LobbyDialogs {
 
     private static void appendServersToDialog(List<Server> servers, List<ActionButton> actions) {
         for (Server server : servers) {
-            CompoundTag nbt = new CompoundTag();
-            nbt.putString("server", server.name());
+            ConnectServerHandler.ConnectServerData data = new ConnectServerHandler.ConnectServerData(server.name());
+            StaticAction action = EventDataEncoders.encodeStaticAction(LobbyDialogActions.CONNECT_SERVER, data);
             actions.add(new ActionButton(
                 new CommonButtonData(
                     getServerName(server),
                     Optional.of(getServerTooltip(server)),
                     150
                 ),
-                Optional.of(encodeClickEvent("connect", nbt))
+                Optional.of(action)
             ));
         }
     }
@@ -97,10 +87,9 @@ public class LobbyDialogs {
         // 4. Build the final dialog, create the back button, choose between NoticeDialog or MultiActionDialog
         // depending if we have a set of actions.
         // - If we provide empty actions, the packet encode will fail, kicking the player.
-        CompoundTag backNbt = new CompoundTag();
-        backNbt.putString("command", "servers");
+        SecretCommandHandler.SecretCommandData backData = new SecretCommandHandler.SecretCommandData("servers");
         ActionButton backBtn = new ActionButton(new CommonButtonData(Component.translatable("gui.back"), 150),
-                    activeGroup.map(x -> encodeClickEvent(BuiltInClickActions.SECRET_COMMAND, backNbt)));
+                    activeGroup.map(x -> EventDataEncoders.encodeStaticAction(BuiltinEventHandlers.SECRET_COMMAND, backData)));
 
         CommonDialogData common = new CommonDialogData(
             Component.literal("Server List"),
